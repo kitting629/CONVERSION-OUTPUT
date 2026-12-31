@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="refresh" content="60">
 <title>Conversion Set 1 & 2 Output</title>
 <script src="https://sheetjs.com"></script>
 <style>
   body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 15px; color: #000; }
   .top-bar { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px 15px; border: 1px solid #ccc; margin-bottom: 15px; border-radius: 6px; }
-  .upload-btn { background: #2ea44f; color: white; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; }
   .grid-wrap { display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-start; }
   table { border-collapse: collapse; background: #fff; font-size: 13px; text-align: center; }
   th, td { border: 1px solid #333; padding: 5px 8px; }
@@ -18,7 +18,6 @@
   .bg-yellow { background: #ffff00; }
   .bg-blue { background: #8ea9db; }
   .bg-green { background: #00b050; font-weight: bold; }
-  .bg-gray { background: #d9d9d9; font-weight: bold; }
   .bold { font-weight: bold; }
   .set-header { background: #c00000; color: #fff; font-weight: bold; }
 </style>
@@ -26,15 +25,11 @@
 <body>
 
 <div class="top-bar">
-  <div><strong>CONVERSION SET 1 &amp; SET 2 LIVE BOARD</strong> <span id="updateTime" style="color:#666; font-size:12px; margin-left:10px;">Showing sample/saved data</span></div>
-  <label class="upload-btn">
-    📂 Load Excel File (.xlsx)
-    <input type="file" id="excelInput" accept=".xlsx,.xls" style="display:none;">
-  </label>
+  <div><strong>CONVERSION SET 1 &amp; SET 2 LIVE BOARD</strong></div>
+  <div id="updateTime" style="color:#555; font-size:13px;">Loading latest data...</div>
 </div>
 
 <div class="grid-wrap">
-  <!-- LEFT TABLES -->
   <div>
     <table>
       <tr><th rowspan="14" class="side-label bg-peach">OUTPUT</th><th>TIME</th><th>TARGET</th><th class="set-header">1</th><th class="set-header">2</th></tr>
@@ -47,7 +42,6 @@
     </table>
   </div>
 
-  <!-- MAIN TABLE -->
   <div style="flex:1; min-width: 650px;">
     <table style="width:100%;">
       <tr>
@@ -131,22 +125,24 @@ function loadSheet(ws) {
   document.getElementById("bal2").innerText = val("O31") || 0;
   document.getElementById("balToGo").innerText = val("R30") || 0;
   document.getElementById("totalAll").innerText = val("R31") || 0;
-  document.getElementById("updateTime").innerText = "Loaded at " + new Date().toLocaleTimeString();
+  document.getElementById("updateTime").innerText = "Auto-refreshes every 60s";
 }
 
-document.getElementById("excelInput").addEventListener("change", function(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(evt) {
-    const wb = XLSX.read(evt.target.result, { type: "binary" });
+renderEmpty();
+
+fetch("data.xlsx?t=" + new Date().getTime())
+  .then(res => {
+    if (!res.ok) throw new Error("No data.xlsx yet");
+    return res.arrayBuffer();
+  })
+  .then(buf => {
+    const wb = XLSX.read(buf, { type: "array" });
     const ws = wb.Sheets[wb.SheetNames[0]];
     loadSheet(ws);
-  };
-  reader.readAsBinaryString(file);
-});
-
-renderEmpty();
+  })
+  .catch(() => {
+    document.getElementById("updateTime").innerText = "Waiting for data.xlsx upload";
+  });
 </script>
 </body>
 </html>
