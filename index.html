@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conversion Set 1 & 2 Output</title>
+<script src="https://sheetjs.com"></script>
+<style>
+  body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 15px; color: #000; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px 15px; border: 1px solid #ccc; margin-bottom: 15px; border-radius: 6px; }
+  .upload-btn { background: #2ea44f; color: white; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; }
+  .grid-wrap { display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-start; }
+  table { border-collapse: collapse; background: #fff; font-size: 13px; text-align: center; }
+  th, td { border: 1px solid #333; padding: 5px 8px; }
+  .side-label { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: bold; font-size: 15px; width: 32px; }
+  .bg-peach { background: #f4b084; }
+  .bg-red { background: #c00000; color: #fff; }
+  .bg-yellow { background: #ffff00; }
+  .bg-blue { background: #8ea9db; }
+  .bg-green { background: #00b050; font-weight: bold; }
+  .bg-gray { background: #d9d9d9; font-weight: bold; }
+  .bold { font-weight: bold; }
+  .set-header { background: #c00000; color: #fff; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div><strong>CONVERSION SET 1 &amp; SET 2 LIVE BOARD</strong> <span id="updateTime" style="color:#666; font-size:12px; margin-left:10px;">Showing sample/saved data</span></div>
+  <label class="upload-btn">
+    📂 Load Excel File (.xlsx)
+    <input type="file" id="excelInput" accept=".xlsx,.xls" style="display:none;">
+  </label>
+</div>
+
+<div class="grid-wrap">
+  <!-- LEFT TABLES -->
+  <div>
+    <table>
+      <tr><th rowspan="14" class="side-label bg-peach">OUTPUT</th><th>TIME</th><th>TARGET</th><th class="set-header">1</th><th class="set-header">2</th></tr>
+      <tbody id="outputBody"></tbody>
+    </table>
+    <br>
+    <table>
+      <tr><th rowspan="14" class="side-label bg-red">NO FEEDER / AWT PSS</th><th>TIME</th><th>TARGET</th><th class="set-header">1</th><th class="set-header">2</th></tr>
+      <tbody id="noFeederBody"></tbody>
+    </table>
+  </div>
+
+  <!-- MAIN TABLE -->
+  <div style="flex:1; min-width: 650px;">
+    <table style="width:100%;">
+      <tr>
+        <th rowspan="2">NO</th><th rowspan="2">LINE</th>
+        <th colspan="2" class="set-header">1</th><th colspan="2" class="set-header">2</th>
+        <th rowspan="2">TOTAL</th><th rowspan="2">LINE ITEM</th><th rowspan="2">REMARK</th><th rowspan="2">BAL</th><th rowspan="2">STATUS</th>
+      </tr>
+      <tr><th>QTY</th><th>PROBLEM</th><th>QTY</th><th>PROBLEM</th></tr>
+      <tbody id="mainBody"></tbody>
+      <tr>
+        <td colspan="2" class="bold">BALANCE</td>
+        <td id="bal1" colspan="2" class="bold">-430</td>
+        <td id="bal2" colspan="2" class="bold">-430</td>
+        <td class="bold">BALANCE TO GO</td>
+        <td id="balToGo" colspan="2" class="bg-yellow bold" style="font-size:16px;">-860</td>
+        <td colspan="2"></td>
+      </tr>
+      <tr>
+        <td colspan="6" style="border:none;"></td>
+        <td class="bold">TOTAL ALL</td>
+        <td id="totalAll" colspan="2" class="bg-green" style="font-size:16px;">0</td>
+        <td colspan="2"></td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<script>
+const defaultTimes = ["7-8","8-9","9-10","10-11","11-12","12-1","1-2","2-3","3-4","4-5","5-6","6-7"];
+const defaultTargets =;
+
+function renderEmpty() {
+  let outHtml = "", nfHtml = "", mainHtml = "";
+  for (let i = 0; i < 12; i++) {
+    outHtml += `<tr><td class="bg-peach bold">${defaultTimes[i]}</td><td class="bg-peach">${defaultTargets[i]}</td><td>0</td><td>0</td></tr>`;
+    nfHtml += `<tr><td class="bg-red bold">${defaultTimes[i]}</td><td class="bg-red">${defaultTargets[i]}</td><td>0</td><td>0</td></tr>`;
+    mainHtml += `<tr>
+      <td class="bg-yellow">${i+1}</td><td class="bg-yellow"></td>
+      <td class="bg-yellow">0</td><td class="bg-blue">0</td>
+      <td class="bg-yellow">0</td><td class="bg-blue">0</td>
+      <td class="bg-yellow bold">0</td><td class="bg-yellow"></td><td class="bg-yellow"></td>
+      <td class="bg-yellow bold">0</td><td class="bg-yellow bold">IN PROGRESS</td>
+    </tr>`;
+  }
+  outHtml += `<tr class="bg-peach bold"><td></td><td>430</td><td class="bg-red">0</td><td class="bg-red">0</td></tr>`;
+  nfHtml += `<tr class="bg-red bold"><td></td><td></td><td>0</td><td>0</td></tr>`;
+  document.getElementById("outputBody").innerHTML = outHtml;
+  document.getElementById("noFeederBody").innerHTML = nfHtml;
+  document.getElementById("mainBody").innerHTML = mainHtml;
+}
+
+function loadSheet(ws) {
+  const val = (cell) => (ws[cell] ? ws[cell].v : "");
+  let outHtml = "", nfHtml = "", mainHtml = "";
+
+  for (let r = 4; r <= 15; r++) {
+    outHtml += `<tr><td class="bg-peach bold">${val("C"+r)}</td><td class="bg-peach">${val("D"+r)}</td><td>${val("E"+r)||0}</td><td>${val("F"+r)||0}</td></tr>`;
+    let nfRow = r + 15;
+    nfHtml += `<tr><td class="bg-red bold">${val("C"+nfRow)}</td><td class="bg-red">${val("D"+nfRow)}</td><td>${val("E"+nfRow)||0}</td><td>${val("F"+nfRow)||0}</td></tr>`;
+
+    let status = String(val("W"+r) || "IN PROGRESS").toUpperCase();
+    let statusClass = status === "DONE" ? "bg-green" : "bg-yellow";
+    let bal = val("V"+r) || 0;
+    let balClass = bal === 0 ? "bg-green" : "bg-yellow";
+
+    mainHtml += `<tr>
+      <td class="bg-yellow">${val("H"+r)}</td><td class="bg-yellow">${val("I"+r)}</td>
+      <td class="bg-yellow">${val("M"+r)||0}</td><td class="bg-blue">${val("N"+r)||0}</td>
+      <td class="bg-yellow">${val("O"+r)||0}</td><td class="bg-blue">${val("P"+r)||0}</td>
+      <td class="bg-yellow bold">${val("Q"+r)||0}</td><td class="bg-yellow">${val("R"+r)}</td><td class="bg-yellow">${val("S"+r)}</td>
+      <td class="${balClass} bold">${bal}</td><td class="${statusClass} bold">${status}</td>
+    </tr>`;
+  }
+  outHtml += `<tr class="bg-peach bold"><td></td><td>${val("D16")||430}</td><td class="bg-red">${val("E16")||0}</td><td class="bg-red">${val("F16")||0}</td></tr>`;
+  nfHtml += `<tr class="bg-red bold"><td></td><td></td><td>${val("E31")||0}</td><td>${val("F31")||0}</td></tr>`;
+
+  document.getElementById("outputBody").innerHTML = outHtml;
+  document.getElementById("noFeederBody").innerHTML = nfHtml;
+  document.getElementById("mainBody").innerHTML = mainHtml;
+  document.getElementById("bal1").innerText = val("M31") || 0;
+  document.getElementById("bal2").innerText = val("O31") || 0;
+  document.getElementById("balToGo").innerText = val("R30") || 0;
+  document.getElementById("totalAll").innerText = val("R31") || 0;
+  document.getElementById("updateTime").innerText = "Loaded at " + new Date().toLocaleTimeString();
+}
+
+document.getElementById("excelInput").addEventListener("change", function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    const wb = XLSX.read(evt.target.result, { type: "binary" });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    loadSheet(ws);
+  };
+  reader.readAsBinaryString(file);
+});
+
+renderEmpty();
+</script>
+</body>
+</html>
